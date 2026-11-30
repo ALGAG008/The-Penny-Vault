@@ -130,7 +130,8 @@ async function loadCards() {
 
 /* ===== SMALL HELPERS ===== */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-const money = v => "$" + Number(v || 0).toFixed(2);
+const num = v => Number(String(v ?? "").replace(",", ".")) || 0;   // understands 1,25 as well as 1.25
+const money = v => "$" + num(v).toFixed(2);
 const inStock = c => Number(c.quantity) > 0;
 
 // Uses the image column if filled in, otherwise asks Scryfall (free card database) for the picture.
@@ -151,7 +152,7 @@ let observer = null;
 
 // Sort order. Sold-out cards always go to the end, whatever sort is chosen.
 function sortedCards(list) {
-  const price = c => Number(c.price_cad) || 0;
+  const price = c => num(c.price_cad);
   const by = {
     "price-desc": (a, b) => price(b) - price(a),
     "price-asc":  (a, b) => price(a) - price(b),
