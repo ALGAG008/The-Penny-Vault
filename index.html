@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Card Shop</title>
+<title>The Penny Vault</title>
 <style>
   /* ===== EASY THINGS TO CHANGE: colors and fonts live here ===== */
   :root {
@@ -50,11 +50,17 @@
          text-decoration: none; font-weight: 600; border: 0; font-size: 1rem; }
   .back { display: inline-block; margin-top: 8px; color: var(--muted); }
   .note { color: var(--muted); font-size: .9rem; }
+  .controls { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 14px; }
+  .controls label { color: var(--muted); font-size: .9rem; display: flex; align-items: center; gap: 8px; }
+  .controls select { padding: 9px 12px; font-size: .95rem; border: 1px solid var(--line); border-radius: 8px;
+                     background: var(--surface); color: var(--ink); max-width: 100%; }
+  .controls select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #more { height: 1px; }
 </style>
 </head>
 <body>
 <header>
-  <h1><a href="#">My Card Shop</a></h1>
+  <h1><a href="#">The Penny Vault</a></h1>
   <p>Magic: The Gathering singles</p>
 </header>
 <main id="app"></main>
@@ -139,30 +145,91 @@ function art(c) {
 }
 
 /* ===== SCREENS ===== */
-function showList(query = "") {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = cards.filter(c => {
-    const hay = `${c.name} ${c.set} ${c.set_code} ${c.condition}`.toLowerCase();
-    return words.every(w => hay.includes(w));
-  });
-  const grid = found.map(c => `
+const BATCH = 60;                                   // how many cards load at a time while scrolling
+const view = { q: "", set: "", sort: "price-desc" }; // what the visitor has chosen (kept when they come back from a card page)
+let observer = null;
+
+// Sort order. Sold-out cards always go to the end, whatever sort is chosen.
+function sortedCards(list) {
+  const price = c => Number(c.price_cad) || 0;
+  const by = {
+    "price-desc": (a, b) => price(b) - price(a),
+    "price-asc":  (a, b) => price(a) - price(b),
+    "name":       (a, b) => a.name.localeCompare(b.name)
+  }[view.sort];
+  return list.slice().sort((a, b) => (inStock(b) - inStock(a)) || by(a, b) || a.name.localeCompare(b.name));
+}
+
+// One card in the grid
+function tile(c) {
+  return `
     <a class="tile ${c.foil === "yes" ? "foil" : ""}" href="#${esc(c.id)}">
       ${art(c)}
       <h3>${esc(c.name)}${c.foil === "yes" ? " (Foil)" : ""}</h3>
       <div class="meta">${esc(c.set)} · ${esc(c.condition)}</div>
       <div>${inStock(c) ? `<span class="price">${money(c.price_cad)}</span>` : `<span class="gone">Sold out</span>`}</div>
-    </a>`).join("");
-  document.getElementById("results").innerHTML = found.length
-    ? `<p class="count">${found.length} card${found.length === 1 ? "" : "s"}</p><div class="grid">${grid}</div>`
-    : `<p class="count">No cards match “${esc(query)}”. Try a shorter name or a set.</p>`;
+    </a>`;
+}
+
+// The set dropdown: cards are grouped by set_code in your sheet
+function setOptions() {
+  const sets = new Map();
+  for (const c of cards) {
+    const s = sets.get(c.set_code) || { name: c.set, n: 0 };
+    s.n++; sets.set(c.set_code, s);
+  }
+  return [...sets].sort((a, b) => a[1].name.localeCompare(b[1].name))
+    .map(([code, s]) => `<option value="${esc(code)}"${view.set === code ? " selected" : ""}>${esc(s.name)} (${s.n})</option>`)
+    .join("");
+}
+
+// Filters, sorts, then shows the first batch. More cards load as the visitor scrolls.
+function showList() {
+  if (observer) observer.disconnect();
+  const words = view.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = sortedCards(cards.filter(c => {
+    if (view.set && c.set_code !== view.set) return false;
+    const hay = `${c.name} ${c.set} ${c.set_code} ${c.condition}`.toLowerCase();
+    return words.every(w => hay.includes(w));
+  }));
+  const box = document.getElementById("results");
+  if (!found.length) {
+    box.innerHTML = `<p class="count">No cards match. Try a shorter name, another set, or clear the search.</p>`;
+    return;
+  }
+  box.innerHTML = `<p class="count">${found.length} card${found.length === 1 ? "" : "s"}</p>
+    <div class="grid" id="grid"></div><div id="more"></div>`;
+  const grid = document.getElementById("grid");
+  const more = document.getElementById("more");
+  let shown = 0;
+  const addBatch = () => {
+    grid.insertAdjacentHTML("beforeend", found.slice(shown, shown + BATCH).map(tile).join(""));
+    shown = Math.min(shown + BATCH, found.length);
+    if (shown >= found.length && observer) observer.disconnect();
+  };
+  addBatch();
+  if (shown < found.length) {
+    observer = new IntersectionObserver(entries => {
+      if (!entries[0].isIntersecting) return;
+      addBatch();
+      if (shown < found.length) { observer.unobserve(more); observer.observe(more); }
+    }, { rootMargin: "800px" });
+    observer.observe(more);
+  }
 }
 
 function renderHome() {
+  const sorts = [["price-desc", "Price: high to low"], ["price-asc", "Price: low to high"], ["name", "Name: A to Z"]];
   document.getElementById("app").innerHTML =
-    `<input class="search" id="q" type="search" placeholder="Search by card name or set" aria-label="Search cards">
+    `<input class="search" id="q" type="search" placeholder="Search by card name or set" aria-label="Search cards" value="${esc(view.q)}">
+     <div class="controls">
+       <label>Set <select id="setf"><option value="">All sets</option>${setOptions()}</select></label>
+       <label>Sort by <select id="sortf">${sorts.map(([v, l]) => `<option value="${v}"${view.sort === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+     </div>
      <div id="results"></div>`;
-  const q = document.getElementById("q");
-  q.addEventListener("input", () => showList(q.value));
+  document.getElementById("q").addEventListener("input", e => { view.q = e.target.value; showList(); });
+  document.getElementById("setf").addEventListener("change", e => { view.set = e.target.value; showList(); });
+  document.getElementById("sortf").addEventListener("change", e => { view.sort = e.target.value; showList(); });
   showList();
 }
 
@@ -190,14 +257,15 @@ function renderCard(c) {
         </table>
       </div>
     </div>`;
-  document.title = c.name + " – My Card Shop";
+  document.title = c.name + " – The Penny Vault";
 }
 
 /* ===== PAGE ROUTING: the part after # in the address picks the screen ===== */
 function route() {
+  if (observer) observer.disconnect();
   const id = decodeURIComponent(location.hash.slice(1));
   const c = cards.find(x => x.id === id);
-  document.title = "My Card Shop";
+  document.title = "The Penny Vault";
   c ? renderCard(c) : renderHome();
   window.scrollTo(0, 0);
 }
