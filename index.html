@@ -155,7 +155,7 @@ async function loadCards() {
 /* ===== SMALL HELPERS ===== */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 const num = v => Number(String(v ?? "").replace(",", ".")) || 0;   // understands 1,25 as well as 1.25
-const money = v => "$" + num(v).toFixed(2);
+const money = v => num(v) > 0 ? "$" + num(v).toFixed(2) : "N/A";
 const inStock = c => Number(c.quantity) > 0;
 
 // Uses the image column if filled in, otherwise asks Scryfall (free card database) for the picture.
@@ -176,7 +176,7 @@ let observer = null;
 
 // Sort order. Sold-out cards always go to the end, whatever sort is chosen.
 function sortedCards(list) {
-  const price = c => num(c.price_cad);
+  const price = c => num(c.price_cad) || (view.sort === "price-asc" ? 1e9 : 0);
   const by = {
     "price-desc": (a, b) => price(b) - price(a),
     "price-asc":  (a, b) => price(a) - price(b),
@@ -261,9 +261,11 @@ function renderHome() {
 function renderCard(c) {
   const buy = !inStock(c)
     ? `<p class="gone">Sold out</p>`
-    : c.buy_button
-      ? `<a class="btn" href="${esc(c.buy_button)}">Buy now</a>`
-      : `<p class="note">Checkout isn't connected for this card yet. Add its Shopify link in the buy_button column.</p>`;
+    : num(c.price_cad) <= 0
+      ? `<p class="note">Price unavailable right now, so this card can't be bought yet.</p>`
+      : c.buy_button
+        ? `<a class="btn" href="${esc(c.buy_button)}">Buy now</a>`
+        : `<p class="note">Checkout isn't connected for this card yet. Add its Shopify link in the buy_button column.</p>`;
   document.getElementById("app").innerHTML = `
     <a class="back" href="#">← All cards</a>
     <div class="detail">
