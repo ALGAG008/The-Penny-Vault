@@ -54,6 +54,7 @@
   .tile h3 { margin: 8px 0 0; font-size: 1rem; }
   .tile .meta { color: var(--muted); font-size: .85rem; }
   .tile .price { font-weight: 600; }
+  .tile .qty { color: var(--muted); font-size: .85rem; }
   .gone { color: var(--soldout); font-weight: 600; }
   .detail { display: grid; grid-template-columns: minmax(220px, 360px) 1fr; gap: 32px; margin-top: 16px; align-items: start; }
   @media (max-width: 700px) { .detail { grid-template-columns: 1fr; } }
@@ -184,7 +185,7 @@ function tile(c) {
       ${art(c)}
       <h3>${esc(c.name)}${c.foil === "yes" ? " (Foil)" : ""}</h3>
       <div class="meta">${esc(c.set)} · ${esc(c.condition)}</div>
-      <div>${inStock(c) ? `<span class="price">${money(c.price_cad)}</span>` : `<span class="gone">Sold out</span>`}</div>
+      <div>${inStock(c) ? `<span class="price">${money(c.price_cad)}</span> <span class="qty">· ${esc(c.quantity)} in stock</span>` : `<span class="gone">Sold out</span>`}</div>
     </a>`;
 }
 
