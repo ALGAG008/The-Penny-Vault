@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2748%27 fill=%27%231f5f5b%27/%3E%3Cpath d=%27M31 72V50a19 19 0 0 1 38 0v22%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%278%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M50 40 59 54 50 68 41 54Z%27 fill=%27%23e3b957%27/%3E%3C/svg%3E">
 <title>The Penny Vault</title>
 <style>
   /* ===== EASY THINGS TO CHANGE: colors and fonts live here ===== */
@@ -80,12 +81,58 @@
     .tile h3 { font-size: .9rem; }
     .tile .meta, .tile .qty { font-size: .78rem; }
   }
+
+  /* ===== BANNER AND BACKGROUND (colors come from the :root variables above) ===== */
+  .banner { max-width: none; margin: 0; padding: 0; background: var(--surface); border-bottom: 1px solid var(--line);
+            position: relative; overflow: hidden; }
+  .banner .rings { position: absolute; right: -90px; top: 50%; width: 340px; height: 340px; transform: translateY(-50%);
+                   color: var(--line); pointer-events: none; }
+  .banner-inner { max-width: 1100px; margin: 0 auto; padding: 22px 20px; display: flex; align-items: center; gap: 16px; position: relative; }
+  :root { --gem: #b8862b; }
+  @media (prefers-color-scheme: dark) { :root { --gem: #e3b957; } }
+  .mark { width: 68px; height: 68px; flex: none; color: var(--accent); }
+  .mark .runes { transform-origin: 50px 50px; transition: transform 1.4s ease; }
+  .banner-inner:hover .runes { transform: rotate(36deg); }
+  .mark .glow { animation: pulse 4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  .banner h1 { font-size: 1.9rem; letter-spacing: -0.02em; }
+  .banner p { margin: 2px 0 0; letter-spacing: .04em; font-size: .9rem; text-transform: uppercase; }
+  @media (max-width: 600px) {
+    .mark { width: 50px; height: 50px; }
+    .banner h1 { font-size: 1.4rem; }
+    .banner-inner { padding: 16px 14px; gap: 12px; }
+    .banner .rings { right: -150px; }
+    .controls label { width: 100%; }
+    .controls select { flex: 1; min-width: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mark .runes { transition: none; } .mark .glow { animation: none; } }
+  .lang { position: absolute; top: 8px; right: 8px; z-index: 3; width: 30px; height: 30px; border-radius: 50%;
+          display: flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; letter-spacing: .02em;
+          color: #fff; background: rgba(23, 33, 43, .8); border: 1px solid rgba(255, 255, 255, .55); }
 </style>
 </head>
 <body>
-<header>
-  <h1><a href="#">The Penny Vault</a></h1>
-  <p>Magic: The Gathering singles</p>
+<header class="banner">
+  <svg class="rings" viewBox="0 0 340 340" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <circle cx="170" cy="170" r="60"/><circle cx="170" cy="170" r="95"/><circle cx="170" cy="170" r="130"/><circle cx="170" cy="170" r="165"/>
+  </svg>
+  <div class="banner-inner">
+    <svg class="mark" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <defs><radialGradient id="gemglow"><stop offset="0" style="stop-color:var(--gem)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--gem)" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="50" cy="50" r="47.5" stroke-width="2.4"/>
+      <circle cx="50" cy="50" r="37" stroke-width="1.2" opacity=".6"/>
+      <path class="runes" stroke-width="1.4" d="M50.0 10.5L50.0 4.5M50.0 7.2L52.4 5.0M62.2 12.4L64.1 6.7M61.0 8.9L65.2 10.3M73.2 18.0L76.7 13.2M82.0 26.8L86.8 23.3M84.9 24.7L88.1 25.3M83.4 25.7L83.8 22.5M87.6 37.8L93.3 35.9M91.3 36.6L92.6 33.6M89.5 50.0L95.5 50.0M91.6 50.0L93.8 47.6M87.6 62.2L93.3 64.1M90.1 63.0L90.7 68.3M92.1 63.7L93.5 66.7M82.0 73.2L86.8 76.7M83.4 74.3L83.8 77.5M85.4 75.7L88.5 75.0M73.2 82.0L76.7 86.8M75.2 84.6L74.5 87.8M62.2 87.6L64.1 93.3M63.3 91.0L61.7 93.8M62.8 89.3L65.7 90.6M50.0 89.5L50.0 95.5M37.8 87.6L35.9 93.3M36.6 91.3L38.2 94.1M26.8 82.0L23.3 86.8M26.8 85.7L23.2 83.1M18.0 73.2L13.2 76.7M16.3 74.5L16.0 77.7M12.4 62.2L6.7 64.1M10.7 62.8L7.9 61.2M8.4 63.5L7.1 66.5M10.5 50.0L4.5 50.0M7.8 50.0L5.6 45.2M5.7 50.0L3.5 47.6M12.4 37.8L6.7 35.9M9.0 36.7L7.7 33.7M10.7 37.2L7.9 38.8M18.0 26.8L13.2 23.3M15.4 24.8L15.0 21.6M26.8 18.0L23.3 13.2M24.5 14.9L21.3 14.5M37.8 12.4L35.9 6.7"/>
+      <path d="M31 70V50a19 19 0 0 1 38 0v20" stroke-width="2.6"/>
+      <path d="M38.5 70V51a11.5 11.5 0 0 1 23 0v19" stroke-width="1.4" opacity=".7"/>
+      <path d="M26 70h48M30 75h40" stroke-width="2"/>
+      <circle class="glow" cx="50" cy="52" r="15" fill="url(#gemglow)" stroke="none"/>
+      <path d="M50 43.5 56 52 50 60.5 44 52Z" fill="var(--gem)" stroke="var(--gem)" stroke-width="1.2"/>
+    </svg>
+    <div>
+      <h1><a href="#">The Penny Vault</a></h1>
+      <p>Magic: The Gathering singles</p>
+    </div>
+  </div>
 </header>
 <main id="app"></main>
 
@@ -164,9 +211,17 @@ function imageUrl(c) {
   if (c.image) return c.image;
   return `https://api.scryfall.com/cards/${encodeURIComponent(c.set_code.toLowerCase())}/${encodeURIComponent(c.collector_number)}?format=image&version=normal`;
 }
+// Small round badge on the picture for any card that isn't English (shows the language code, e.g. FR).
+const LANGUAGES = { JP: "Japanese", FR: "French", ES: "Spanish", DE: "German", IT: "Italian", PT: "Portuguese",
+                    KO: "Korean", RU: "Russian", ZHS: "Chinese (Simplified)", ZHT: "Chinese (Traditional)" };
+function langBadge(c) {
+  const l = String(c.language || "").trim().toUpperCase();
+  if (!l || l === "EN") return "";
+  return `<span class="lang" title="${esc(LANGUAGES[l] || l)}" aria-label="${esc(LANGUAGES[l] || l)} card">${esc(l.slice(0, 3))}</span>`;
+}
 function art(c) {
   return `<div class="art"><div class="fallback">${esc(c.name)}</div>
-    <img src="${esc(imageUrl(c))}" alt="${esc(c.name)}" loading="lazy" onerror="this.remove()"></div>`;
+    <img src="${esc(imageUrl(c))}" alt="${esc(c.name)}" loading="lazy" onerror="this.remove()">${langBadge(c)}</div>`;
 }
 
 /* ===== SCREENS ===== */
