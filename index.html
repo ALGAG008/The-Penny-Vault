@@ -263,8 +263,8 @@ function tile(c) {
 function setOptions() {
   const sets = new Map();
   for (const c of cards) {
-    const s = sets.get(c.set_code) || { name: c.set, n: 0 };
-    s.n++; sets.set(c.set_code, s);
+    const s = sets.get(c.set) || { name: c.set, n: 0 };
+    s.n++; sets.set(c.set, s);
   }
   return [...sets].sort((a, b) => a[1].name.localeCompare(b[1].name))
     .map(([code, s]) => `<option value="${esc(code)}"${view.set === code ? " selected" : ""}>${esc(s.name)} (${s.n})</option>`)
@@ -276,7 +276,7 @@ function showList() {
   if (observer) observer.disconnect();
   const words = view.q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = sortedCards(cards.filter(c => {
-    if (view.set && c.set_code !== view.set) return false;
+    if (view.set && c.set !== view.set) return false;
     const hay = `${c.name} ${c.set} ${c.set_code} ${c.condition}`.toLowerCase();
     return words.every(w => hay.includes(w));
   }));
