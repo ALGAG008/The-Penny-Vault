@@ -109,13 +109,12 @@
   .lang { position: absolute; top: 8px; right: 8px; z-index: 3; width: 30px; height: 30px; border-radius: 50%;
           display: flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; letter-spacing: .02em;
           color: #fff; background: rgba(23, 33, 43, .8); border: 1px solid rgba(255, 255, 255, .55); }
-  /* Promo and prerelease versions: a small label in the top-left corner and a thin colored outline */
+  /* Promo and prerelease versions: a small round icon just below the card name, and a thin colored outline */
   :root { --promo: #b8862b; --pre: #6b4fbb; }
   @media (prefers-color-scheme: dark) { :root { --promo: #e3b957; --pre: #9a82e6; } }
-  .ver { position: absolute; top: 8px; left: 8px; z-index: 3; display: flex; align-items: center; gap: 4px; height: 22px;
-         padding: 0 9px 0 6px; border-radius: 11px; font-size: .6rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
-         color: #fff; border: 1px solid rgba(255, 255, 255, .55); }
-  .ver svg { width: 11px; height: 11px; flex: none; }
+  .ver { position: absolute; top: 13%; left: 8px; z-index: 3; width: 26px; height: 26px; border-radius: 50%;
+         display: flex; align-items: center; justify-content: center; color: #fff; border: 1px solid rgba(255, 255, 255, .6); }
+  .ver svg { width: 13px; height: 13px; }
   .ver.promo { background: rgba(140, 100, 20, .9); }
   .ver.pre { background: rgba(88, 62, 170, .9); }
   .art.v-promo { box-shadow: 0 0 0 2px var(--promo); }
@@ -252,7 +251,7 @@ function variantOf(c) {
 }
 function variantBadge(c) {
   const v = variantOf(c);
-  return v ? `<span class="ver ${v.key}" title="${esc(v.detail)}">${v.icon}${v.label}</span>` : "";
+  return v ? `<span class="ver ${v.key}" title="${esc(v.detail)}" aria-label="${esc(v.label)} version">${v.icon}</span>` : "";
 }
 function art(c) {
   const v = variantOf(c);
