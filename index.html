@@ -109,6 +109,17 @@
   .lang { position: absolute; top: 8px; right: 8px; z-index: 3; width: 30px; height: 30px; border-radius: 50%;
           display: flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; letter-spacing: .02em;
           color: #fff; background: rgba(23, 33, 43, .8); border: 1px solid rgba(255, 255, 255, .55); }
+  /* Promo and prerelease versions: a small label in the top-left corner and a thin colored outline */
+  :root { --promo: #b8862b; --pre: #6b4fbb; }
+  @media (prefers-color-scheme: dark) { :root { --promo: #e3b957; --pre: #9a82e6; } }
+  .ver { position: absolute; top: 8px; left: 8px; z-index: 3; display: flex; align-items: center; gap: 4px; height: 22px;
+         padding: 0 9px 0 6px; border-radius: 11px; font-size: .6rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+         color: #fff; border: 1px solid rgba(255, 255, 255, .55); }
+  .ver svg { width: 11px; height: 11px; flex: none; }
+  .ver.promo { background: rgba(140, 100, 20, .9); }
+  .ver.pre { background: rgba(88, 62, 170, .9); }
+  .art.v-promo { box-shadow: 0 0 0 2px var(--promo); }
+  .art.v-pre { box-shadow: 0 0 0 2px var(--pre); }
 </style>
 </head>
 <body>
@@ -227,9 +238,26 @@ function langBadge(c) {
   if (!l || l === "EN") return "";
   return `<span class="lang" title="${esc(LANGUAGES[l] || l)}" aria-label="${esc(LANGUAGES[l] || l)} card">${esc(l.slice(0, 3))}</span>`;
 }
+// Special versions are recognised from the collector number: it ends in "p" for promo cards
+// and in "s" for prerelease cards (that's how Scryfall numbers them, e.g. 122s).
+const VARIANTS = {
+  p: { key: "promo", label: "Promo", detail: "Promo pack (stamped promo version)",
+       icon: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .5 7.4 4.6 11.5 6 7.4 7.4 6 11.5 4.6 7.4.5 6 4.6 4.6Z" fill="currentColor"/></svg>' },
+  s: { key: "pre", label: "Prerelease", detail: "Prerelease (stamped with a date)",
+       icon: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="8" rx="1.5"/><path d="M1.5 5h9M4 1v2.2M8 1v2.2"/></svg>' }
+};
+function variantOf(c) {
+  const m = /\d([ps])$/i.exec(String(c.collector_number || "").trim());
+  return m ? VARIANTS[m[1].toLowerCase()] : null;
+}
+function variantBadge(c) {
+  const v = variantOf(c);
+  return v ? `<span class="ver ${v.key}" title="${esc(v.detail)}">${v.icon}${v.label}</span>` : "";
+}
 function art(c) {
-  return `<div class="art"><div class="fallback">${esc(c.name)}</div>
-    <img src="${esc(imageUrl(c))}" alt="${esc(c.name)}" loading="lazy" onerror="this.remove()">${langBadge(c)}</div>`;
+  const v = variantOf(c);
+  return `<div class="art${v ? " v-" + v.key : ""}"><div class="fallback">${esc(c.name)}</div>
+    <img src="${esc(imageUrl(c))}" alt="${esc(c.name)}" loading="lazy" onerror="this.remove()">${variantBadge(c)}${langBadge(c)}</div>`;
 }
 
 /* ===== SCREENS ===== */
@@ -254,7 +282,7 @@ function tile(c) {
     <a class="tile ${c.foil === "yes" ? "foil" : ""}" href="#${esc(c.id)}">
       ${art(c)}
       <h3>${esc(c.name)}${c.foil === "yes" ? " (Foil)" : ""}</h3>
-      <div class="meta">${esc(c.set)} · ${esc(c.condition)}${isHidden(c) ? " · HIDDEN" : ""}</div>
+      <div class="meta">${esc(c.set)} · ${esc(c.condition)}${variantOf(c) ? " · " + variantOf(c).label : ""}${isHidden(c) ? " · HIDDEN" : ""}</div>
       <div>${inStock(c) ? `<span class="price">${money(c.price_cad)}</span> <span class="qty">· ${esc(c.quantity)} in stock</span>` : `<span class="gone">Sold out</span>`}</div>
     </a>`;
 }
@@ -277,7 +305,7 @@ function showList() {
   const words = view.q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = sortedCards(cards.filter(c => {
     if (view.set && c.set !== view.set) return false;
-    const hay = `${c.name} ${c.set} ${c.set_code} ${c.condition}`.toLowerCase();
+    const hay = `${c.name} ${c.set} ${c.set_code} ${c.condition} ${variantOf(c) ? variantOf(c).label : ""}`.toLowerCase();
     return words.every(w => hay.includes(w));
   }));
   const box = document.getElementById("results");
@@ -343,6 +371,7 @@ function renderCard(c) {
           <tr><th>Condition</th><td>${esc(c.condition)}</td></tr>
           <tr><th>Language</th><td>${esc(c.language)}</td></tr>
           <tr><th>Finish</th><td>${c.foil === "yes" ? "Foil" : "Non-foil"}</td></tr>
+          ${variantOf(c) ? `<tr><th>Version</th><td>${esc(variantOf(c).detail)}</td></tr>` : ""}
           <tr><th>Collector number</th><td>${esc(c.collector_number)}</td></tr>
           <tr><th>In stock</th><td>${esc(c.quantity)}</td></tr>
         </table>
